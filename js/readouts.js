@@ -10,10 +10,11 @@ export function pwTxt(v) {
   return minus(`${v.toFixed(3)} /cm（f = ${(1 / v).toFixed(1)} cm、${v > 0 ? '凸' : '凹'}レンズ）`);
 }
 
-function imgTxt(I, a) {
+// noMag：倍率を出さない（ステップ6で、生徒が自分で h′/h を求めるため）
+function imgTxt(I, a, noMag) {
   if (I.inf) return '像はできない（光が平行に進む）';
   const m = Math.abs(I.x / a);
-  return `${I.real ? '実像' : '虚像'}：レンズの${I.x > 0 ? '右' : '左'} ${f1(Math.abs(I.x))} cm、${I.real ? '倒立' : '正立'}、倍率 ${m.toFixed(2)} 倍`;
+  return `${I.real ? '実像' : '虚像'}：レンズの${I.x > 0 ? '右' : '左'} ${f1(Math.abs(I.x))} cm、${I.real ? '倒立' : '正立'}${noMag ? '' : `、倍率 ${m.toFixed(2)} 倍`}`;
 }
 
 export function pointTh(s, Pw) {
@@ -22,9 +23,10 @@ export function pointTh(s, Pw) {
   return `点光源：レンズの左 ${f1(-s.x)} cm、高さ ${f1(s.y)} cm<br>像の点：${img}`;
 }
 
-export function objTh(Pw, revealed) {
+export function objTh(Pw, revealed, subRevealed) {
   const s = { x: -ST.a, y: ST.h }, I = imgOf(s, Pw);
-  let t = `a = ${f1(ST.a)} cm　b = ${I.inf ? '∞' : f1(I.x) + ' cm'}<br>${imgTxt(I, ST.a)}`;
+  let t = `a = ${f1(ST.a)} cm　b = ${I.inf ? '∞' : f1(I.x) + ' cm'}　物体の大きさ h = ${f1(ST.h)} cm　像の大きさ h′ = ${I.inf ? '—' : f1(Math.abs(I.y)) + ' cm'}<br>${imgTxt(I, ST.a, !subRevealed)}`;
+  if (subRevealed && !I.inf) t += `<br>h′/h = ${(Math.abs(I.y) / ST.h).toFixed(2)}　|b|/a = ${(Math.abs(I.x) / ST.a).toFixed(2)}`;
   if (revealed && !I.inf) t += minus(`<br>1/a + 1/b = ${(1 / ST.a).toFixed(3)} + (${(1 / I.x).toFixed(3)}) = ${(1 / ST.a + 1 / I.x).toFixed(3)}　1/f = ${(1 / F).toFixed(3)}`);
   return t;
 }

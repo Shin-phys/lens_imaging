@@ -65,3 +65,4 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 body.askstep .sthead p{font-size:clamp(17px,2.2vw,21px);line-height:1.75}
 .choice.img{display:flex;align-items:center;gap:12px;padding:6px 12px}
 .choice .cimg{flex:none;display:block}
+.sub{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}

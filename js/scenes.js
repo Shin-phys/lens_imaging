@@ -114,6 +114,7 @@ export function drawRec(c) {
 
 /* ステップ4・5：レンズを隠す・スクリーンを動かす（ask = 問いかけのみの静止画面） */
 const OBJ5 = { a: 16, h: 4 };   // 物体（縦の矢印）の位置と高さ
+const SCR = 9;                  // スクリーンの上下の大きさ（±cm）。小窓もこの範囲を写す
 export function maskScene(c, ask) {
   const Pw = 1 / F, a = OBJ5.a, Kp = 7, pts = Array.from({ length: Kp }, (_, j) => ({ x: -a, y: OBJ5.h * j / (Kp - 1) }));
   lens(c, Pw);
@@ -155,13 +156,13 @@ export function maskScene(c, ask) {
       const lo = Math.min(y1, y2), hi = Math.max(y1, y2), w = Math.max(hi - lo, dy * Math.max(mg, .3), .02);
       bands.push({ lo: (lo + hi) / 2 - w / 2, hi: (lo + hi) / 2 + w / 2, al: .95 * fr * dy / w, hue: hueObj(p.y) });
     }
-    c.fillStyle = P.screen; c.fillRect(X(ST.scrX), Y(7), 5, 14 * V.K);
+    c.fillStyle = P.screen; c.fillRect(X(ST.scrX), Y(SCR), 5, 2 * SCR * V.K);
     if (!ask && lit) {
       c.save(); c.globalCompositeOperation = P.dark ? 'lighter' : 'source-over';
       for (const b of bands) { c.fillStyle = hsl(b.hue, Math.min(1, b.al)); c.fillRect(X(ST.scrX) - 3, Y(b.hi), 11, Math.max(1.5, (b.hi - b.lo) * V.K)); }
       c.restore();
     }
-    tag(c, X(ST.scrX), Y(7) - 14, 'スクリーン', P.mute);
+    tag(c, X(ST.scrX), Y(-SCR) + 14, 'スクリーン', P.mute);
   }
   screenWindow(c, ask, lit ? bands : []);
 
@@ -171,7 +172,7 @@ export function maskScene(c, ask) {
 }
 // 右上の小窓：暗い部屋でスクリーンを正面から見たようす
 function screenWindow(c, ask, bands) {
-  const iw = Math.min(96, V.W * .2), ih = Math.min(V.H - 24, 220), ix = V.W - iw - 10, iy = 12, R = 7;
+  const iw = Math.min(96, V.W * .2), ih = Math.min(V.H - 24, 220), ix = V.W - iw - 10, iy = 12, R = SCR;
   const IY = y => iy + ih / 2 - y / R * ih / 2;
   c.fillStyle = '#07090c'; c.fillRect(ix, iy, iw, ih); c.strokeStyle = P.axis; c.lineWidth = 1; c.strokeRect(ix, iy, iw, ih);
   c.font = `12px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'top'; c.fillStyle = '#aab4bf';
@@ -191,7 +192,7 @@ function objScene(c, Pw, o) {
   const tip = { x: -ST.a, y: ST.h }, s = { x: -ST.a, y: ST.selY ?? ST.h };
   const I = imgOf(tip, Pw), Is = imgOf(s, Pw), back = (!Is.inf && !Is.real) ? Is.x : null;
   lens(c, Pw, { ext: o.princ });
-  if (o.par && Math.abs(Pw) > 0.0025) for (const h of [-4, -2, 2, 4]) ray(c, { x: V.x0, y: h }, h, Pw, { col: P.princ, w: 1.4, al: .7, arrow: 1, back: Pw < 0 && ST.back ? 1 / Pw : null });
+  if (o.par && Math.abs(Pw) > 0.0025) for (const h of [-0.8, -0.4, 0.4, 0.8].map(k => k * A)) ray(c, { x: V.x0, y: h }, h, Pw, { col: P.princ, w: 1.4, al: .7, arrow: 1, back: Pw < 0 && ST.back ? 1 / Pw : null });
   for (const h of hs(7)) ray(c, s, h, Pw, { col: P.ray, w: 1.2, al: o.eye ? .22 : .4, back: (o.backAll && ST.back) ? back : null });
   if (o.princ) for (const h of principalHeights(s, Pw)) ray(c, s, h, Pw, { col: P.princ, w: 2.4, arrow: 1, back });
 
@@ -210,7 +211,7 @@ function objScene(c, Pw, o) {
   if (!I.inf && !o.ask && ov >= 0) {
     const vis = o.eye ? (I.real || (R && ST.back) || ST.scrImg) : 1;
     if (vis) {
-      arrowObj(c, I.x, I.y, P.img, !I.real); tag(c, X(I.x), Y(I.y) + (I.y > 0 ? -18 : 18), I.real ? '実像' : '虚像', P.img);
+      arrowObj(c, I.x, I.y, P.img, !I.real); tag(c, X(I.x), Y(0) + (I.y >= 0 ? 16 : -16), I.real ? '実像' : '虚像', P.img);   // ラベルは光軸側に
       popRing(c, Is.x, Is.y, P.img, ov); dot(c, Is.x, Is.y, P.img, !Is.real, 4.5);
     }
   }
@@ -234,9 +235,21 @@ function objScene(c, Pw, o) {
   return { I, R };
 }
 
-/* ステップ6：写像公式 */
+/* ステップ6：写像公式と倍率 */
 export function drawFormula(c) {
+  // 2問目の解説を開いたら、相似な2つの直角三角形（レンズの中心を通る光でつくる）に色をつける
+  const It = imgOf({ x: -ST.a, y: ST.h }, 1 / F);
+  if (app.sub.revealed && !It.inf) {
+    const tri = (pts, col) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.closePath(); c.fillStyle = col; c.fill(); };
+    tri([[-ST.a, 0], [-ST.a, ST.h], [0, 0]], 'rgba(232,89,12,.16)');
+    tri([[It.x, 0], [It.x, It.y], [0, 0]], 'rgba(11,110,79,.18)');
+    c.strokeStyle = P.ann; c.lineWidth = 2.5; ln(c, -ST.a, ST.h, It.x, It.y);
+  }
   const { I } = objScene(c, 1 / F, { princ: 1, dims: 1, backAll: 1 });
+  if (!I.inf) {   // 大きさのラベル
+    tag(c, X(-ST.a) - 8, Y(ST.h / 2), `h = ${f1(ST.h)}`, P.src, 'right');
+    if (I.x > V.x0 && I.x < V.x1 && app.R >= Math.hypot(ST.a, ST.selY ?? ST.h) + Math.abs(I.x)) tag(c, X(I.x) + 8, Y(I.y / 2), `h′ = ${f1(Math.abs(I.y))}`, P.img, 'left');
+  }
   msg(c, I.inf ? '物体が焦点の上：光は平行に進み、像はできない' : offMsg(I) || (app.drag ? '' : '矢印をドラッグで左右に動かす／矢印の上をクリックで光を出す点を選ぶ'));
 }
 

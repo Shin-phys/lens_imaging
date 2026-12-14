@@ -30,7 +30,9 @@ function buildCtl() {
   box.querySelectorAll('input[type=checkbox]').forEach(e => e.addEventListener('change', () => { ST[e.dataset.k] = e.checked; startAnim(); }));
   box.querySelectorAll('input[type=range]').forEach(e => {
     e.addEventListener('input', () => {
-      const k = e.dataset.k; ST[k] = +e.value; $('o_' + k).textContent = st.ctl.find(x => x.id === k).fmt(ST[k]);
+      const k = e.dataset.k, it = st.ctl.find(x => x.id === k);
+      ST[k] = +e.value; $('o_' + k).textContent = it.fmt(ST[k]);
+      if (it.after) it.after();
       stopAnim();
     });
     e.addEventListener('change', startAnim);
@@ -58,6 +60,7 @@ function buildQ() {
   else if (!revealed) h += `<button class="btn" id="b_rev" ${picked === null ? 'disabled' : ''} style="width:100%;margin-top:6px">確かめたら → 解説を見る</button>${picked === null ? '<p class="hint">まず選択肢を1つ選ぼう</p>' : ''}`;
   else h += `<p class="exp">${st.exp}</p>`;
   if (st.formula && revealed) h += `<div class="formula">${st.formula}</div>`;
+  if (st.sub && revealed) h += subBlock(st.sub);
   $('qa').innerHTML = h;
   $('qa').querySelectorAll('.choice').forEach(b => b.addEventListener('click', () => {
     if (app.revealed || locked) return;
@@ -65,6 +68,25 @@ function buildQ() {
     buildQ(); updNav();
   }));
   if ($('b_rev')) $('b_rev').addEventListener('click', () => { app.revealed = true; buildQ(); });
+  // 2問目
+  $('qa').querySelectorAll('.choice2').forEach(b => b.addEventListener('click', () => {
+    if (app.sub.revealed) return; app.sub.picked = +b.dataset.i; buildQ();
+  }));
+  if ($('b_rev2')) $('b_rev2').addEventListener('click', () => { app.sub.revealed = true; startAnim(); buildQ(); });
+}
+// 1問目の解説のあとに続く2問目（steps.js の sub）
+function subBlock(q) {
+  const { picked, revealed } = app.sub;
+  let h = `<div class="sub"><h3>つづけて考えよう</h3>${q.lead ? `<p class="hint" style="margin:0 0 6px">${q.lead}</p>` : ''}<p style="margin:0">${q.q}</p><div class="choices">`;
+  q.ch.forEach((s, i) => {
+    let cl = 'choice choice2';
+    if (revealed && i === q.ans) cl += ' right'; else if (revealed && i === picked) cl += ' wrong';
+    h += `<button class="${cl}" data-i="${i}" aria-pressed="${i === picked}" ${revealed ? 'disabled' : ''}><span>${revealed && i === q.ans ? '✓ ' : ''}${s}</span></button>`;
+  });
+  h += '</div>';
+  if (!revealed) h += `<button class="btn" id="b_rev2" ${picked === null ? 'disabled' : ''} style="width:100%;margin-top:6px">確かめたら → 解説を見る</button>${picked === null ? '<p class="hint">まず選択肢を1つ選ぼう</p>' : ''}`;
+  else h += `<p class="exp">${q.exp}</p>${q.formula ? `<div class="formula">${q.formula}</div>` : ''}`;
+  return h + '</div>';
 }
 function updNav() {
   const st = STEPS[app.step];
@@ -75,7 +97,7 @@ function updNav() {
 /* ---------- 画面の下の数値 ---------- */
 let lastTh = '';
 export function readouts() {
-  const st = STEPS[app.step], h = st.th ? st.th(app.revealed) : '';
+  const st = STEPS[app.step], h = st.th ? st.th(app.revealed, app.sub.revealed) : '';
   if (h !== lastTh) { $('rTh').innerHTML = h; lastTh = h; }
 }
 
@@ -94,7 +116,7 @@ export function go(i, fit) {
   cv.style.touchAction = st.drag ? 'none' : 'auto';
   const { pred } = app;
   app.picked = st.ask && pred[st.id] != null ? pred[st.id] : st.from && pred[st.from] != null ? pred[st.from] : null;
-  app.revealed = false; lastTh = ''; $('rTh').innerHTML = '';
+  app.revealed = false; app.sub = { picked: null, revealed: false }; lastTh = ''; $('rTh').innerHTML = '';
   buildCtl(); buildQ(); updNav();
   if (fit) requestAnimationFrame(fit);
 }
@@ -143,7 +165,7 @@ const HANDLES = {
   },
   obj: {   // 物体の矢印（左右だけ動く）
     get: () => ({ x: -ST.a, y: ST.selY ?? ST.h }),
-    near: p => Math.abs(p.x + ST.a) * V.K < 26 && p.y > -1.2 && p.y < ST.h + 1.2,
+    near: p => Math.abs(p.x + ST.a) * V.K < 34 && p.y > -1.2 && p.y < ST.h + 1.2,
     tapOnly: true,
     tap: p => { ST.selY = clamp(p.y, 0, ST.h); },
     set: p => { ST.a = clamp(-p.x, 1.2, -V.x0 - 1); }
@@ -154,10 +176,10 @@ const HANDLES = {
   }
 };
 function pick(st, p) {
-  let best = null, bd = 30;
+  let best = null, bd = 40;   // つかめる範囲（px）
   for (const k of st.drag) {
     const H = HANDLES[k], q = H.get(), d = Math.hypot(p.x - q.x, p.y - q.y) * V.K;
-    if (d < bd || (H.near && H.near(p) && bd >= 30)) { bd = Math.min(bd, d); best = k; }
+    if (d < bd || (H.near && H.near(p) && bd >= 40)) { bd = Math.min(bd, d); best = k; }
   }
   if (!best) for (const k of st.drag) if (HANDLES[k].anywhere && HANDLES[k].anywhere(p)) best = k;
   return best;

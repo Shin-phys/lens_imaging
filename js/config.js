@@ -1,5 +1,5 @@
 // 定数・配色・書式のユーティリティ
-export const A = 5;     // レンズの半径（cm）
+export const A = 7;     // レンズの半径（cm）。縦の長さは 2A = 14 cm（ステップ0のプリズムは別に設定）
 export const F = 8;     // 焦点距離（cm）※ステップ1〜8
 export const EP = 0.7;  // 瞳の半径（cm）
 export const FONT = "'BIZ UDPGothic',system-ui,sans-serif";

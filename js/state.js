@@ -29,7 +29,7 @@ export function resetST() {
 
 // 進行状況。pred は「問いかけのみ」のステップで選んだ予想（ステップ id → 選択肢番号）
 // R：光が点から進んだ道のり（cm）。アニメーション中は 0 から増え、操作中・終了後は Infinity（すべての線を表示）
-export const app = { step: 0, picked: null, revealed: false, drag: null, pred: {}, R: Infinity, animStart: null };
+export const app = { step: 0, picked: null, revealed: false, sub: { picked: null, revealed: false }, drag: null, pred: {}, R: Infinity, animStart: null };
 
 export const SPEED = 20;   // 光が進むアニメーションの速さ（cm/秒）
 export function startAnim() { app.animStart = performance.now(); app.R = 0; }

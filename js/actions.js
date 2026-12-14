@@ -24,7 +24,7 @@ export const ACT = {
   swA() { ST.sweep = { k: 'swA', t: 0 }; },
   swB() { ST.sweep = { k: 'swB', t: 0 }; },
   clrRec() { ST.rec = []; },
-  addData() { const I = imgOf({ x: -ST.a, y: ST.h }, 1 / F); if (!I.inf) ST.data.push({ a: ST.a, b: I.x }); },
+  addData() { const I = imgOf({ x: -ST.a, y: ST.h }, 1 / F); if (!I.inf) ST.data.push({ a: ST.a, b: I.x, h: ST.h, hp: Math.abs(I.y) }); },
   clrData() { ST.data = []; },
   swConc() { ST.trk = []; ST.sweep = { k: 'conc', t: 0 }; },
   clrTrk() { ST.trk = []; }
